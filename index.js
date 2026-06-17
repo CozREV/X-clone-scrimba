@@ -1,5 +1,6 @@
-import { tweetsData } from './data.js'
+import { tweetsData as defaultData } from './data.js'
 import { v4 as uuidv4 } from 'https://jspm.dev/uuid';
+const tweetsData = JSON.parse(localStorage.getItem("tweetsData")) || defaultData
 
 document.addEventListener('click', function(e){
     if(e.target.dataset.like){
@@ -13,6 +14,9 @@ document.addEventListener('click', function(e){
     }
     else if(e.target.id === 'tweet-btn'){
         handleTweetBtnClick()
+    }
+    else if(e.target.dataset.postreply) {
+        handlePostReplyClick(e.target.dataset.postreply)
     }
 })
  
@@ -29,6 +33,9 @@ function handleLikeClick(tweetId){
     }
     targetTweetObj.isLiked = !targetTweetObj.isLiked
     render()
+
+
+    localStorage.setItem("tweetsData", JSON.stringify(tweetsData))
 }
 
 function handleRetweetClick(tweetId){
@@ -44,10 +51,14 @@ function handleRetweetClick(tweetId){
     }
     targetTweetObj.isRetweeted = !targetTweetObj.isRetweeted
     render() 
+
+    localStorage.setItem("tweetsData", JSON.stringify(tweetsData))
 }
 
 function handleReplyClick(replyId){
     document.getElementById(`replies-${replyId}`).classList.toggle('hidden')
+
+    localStorage.setItem("tweetsData", JSON.stringify(tweetsData))
 }
 
 function handleTweetBtnClick(){
@@ -69,6 +80,27 @@ function handleTweetBtnClick(){
     tweetInput.value = ''
     }
 
+    localStorage.setItem("tweetsData", JSON.stringify(tweetsData))
+}
+
+function handlePostReplyClick(tweetId){
+    const tweetReply = document.getElementById(`tweet-reply-${tweetId}`)
+
+    const targetTweetObj = tweetsData.filter(function(tweet){
+        return tweet.uuid === tweetId
+    })[0]
+
+    if(tweetReply.value){
+        targetTweetObj.replies.unshift({
+            handle: `@Scrimba`,
+            profilePic: `images/scrimbalogo.png`,
+            tweetText: tweetReply.value
+        })
+        render()
+        tweetReply.value = ""
+    }
+
+    localStorage.setItem("tweetsData", JSON.stringify(tweetsData))
 }
 
 function getFeedHtml(){
@@ -88,9 +120,13 @@ function getFeedHtml(){
             retweetIconClass = 'retweeted'
         }
         
-        let repliesHtml = ''
+        let repliesHtml = `
+           <textarea placeholder="reply.." id="tweet-reply-${tweet.uuid}"></textarea>
+           <button data-postreply="${tweet.uuid}">reply</button>
+           `
         
         if(tweet.replies.length > 0){
+
             tweet.replies.forEach(function(reply){
                 repliesHtml+=`
 <div class="tweet-reply">
@@ -144,6 +180,8 @@ function getFeedHtml(){
    })
    return feedHtml 
 }
+
+
 
 function render(){
     document.getElementById('feed').innerHTML = getFeedHtml()
